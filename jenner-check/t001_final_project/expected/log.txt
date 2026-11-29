@@ -1,0 +1,193 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* Generated Code (IMPORT) */
+5          /* Source File: Debernardi et al 2020 data.csv */
+6          /* The CSV is not in the repo; a small sample with the same columns used below stands in for it. */
+7
+8          data WORK.IMPORT;
+9          	infile datalines;
+10         	input sample_id $ age sex $ diagnosis creatinine lyve1 reg1b tff1;
+11         datalines;
+60         ;
+61         run;
+NOTE: DATA WORK.IMPORT
+
+NOTE: Processing inline DATALINES (48 lines)
+
+NOTE: The data set WORK.IMPORT has 48 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+62
+63         PROC CONTENTS DATA=WORK.IMPORT; RUN;
+NOTE: PROC CONTENTS data=WORK.IMPORT
+
+64
+65         data pancreas;
+66         set work.import;
+67         run;
+NOTE: DATA WORK.PANCREAS
+
+
+NOTE: There were 48 observations read from the data set WORK.IMPORT.
+NOTE: The data set WORK.PANCREAS has 48 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+68
+69         proc freq data=pancreas;
+70         table Diagnosis;
+71         run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+72
+73         title "Diagnosis Based on Gender";
+74         proc sgplot data=pancreas;
+75         vbar sex/ group=diagnosis stat=percent missing;
+76         run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot.svg
+77
+78         title "Diagnosis Based on Age";
+79         proc sgplot data=pancreas;
+80            vbox age / category=diagnosis;
+81         run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot1.svg
+82
+83         proc sgplot data=pancreas;
+84            vbox age / category=diagnosis group=sex;
+85         run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot2.svg
+86
+87
+88         data pancreas_bin;
+89         set pancreas;
+90         if diagnosis in (1,2) then cancer = 0;
+91         else cancer = 1;
+92         age_10 = floor(age / 10) * 10;
+93         run;
+NOTE: DATA WORK.PANCREAS_BIN
+
+
+NOTE: There were 48 observations read from the data set WORK.PANCREAS.
+NOTE: The data set WORK.PANCREAS_BIN has 48 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+94
+95         data pancreas_bin_chart;
+96         set pancreas;
+97         length cancer $3;
+98         if diagnosis in (1,2) then cancer = "No";
+99         else cancer = "Yes";
+100        age_10 = floor(age / 10) * 10;
+101        run;
+NOTE: DATA WORK.PANCREAS_BIN_CHART
+
+
+NOTE: There were 48 observations read from the data set WORK.PANCREAS.
+NOTE: The data set WORK.PANCREAS_BIN_CHART has 48 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+102
+103        proc sgplot data=pancreas_bin_chart;
+104           vbox age / category=cancer group=sex;
+105           title 'Pancreatic Cancer Based on Age and Gender';
+106        run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS_BIN_CHART
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot3.svg
+107
+108        proc sgplot data=pancreas_bin_chart;
+109           vbox creatinine / category=cancer group=sex;
+110           title 'Pancreatic Cancer Based on Creatinine';
+111        run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS_BIN_CHART
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot4.svg
+112
+113        proc sgplot data=pancreas_bin_chart;
+114           vbox lyve1 / category=cancer group=sex;
+115           title 'Pancreatic Cancer Based on LYVE1';
+116        run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS_BIN_CHART
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot5.svg
+117
+118        proc sgplot data=pancreas_bin_chart;
+119           vbox reg1b / category=cancer group=sex;
+120           title 'Pancreatic Cancer Based on REG1B';
+121        run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS_BIN_CHART
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot6.svg
+122
+123        proc sgplot data=pancreas_bin_chart;
+124           vbox tff1 / category=cancer group=sex;
+125           title 'Pancreatic Cancer Based on TFF1';
+126        run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS_BIN_CHART
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot7.svg
+127
+128        /* Creating Logistic regression model */
+129        proc genmod descending data=pancreas_bin;
+130        class sex;
+131        model Cancer = age_10 sex creatinine lyve1 reg1b tff1/ dist=bin link=logit;
+132        output out=out p=pred upper=ucl lower=lcl;
+133        *run*;
+134
+135        *locate odds ratio;
+136        proc logistic descending data=pancreas_bin;
+NOTE: PROC GENMOD data=WORK.PANCREAS_BIN
+
+NOTE: Algorithm converged.
+NOTE: OUTPUT dataset 'WORK.OUT' created with 48 observations.
+137        class sex;
+138        model Cancer = age_10 sex creatinine lyve1 reg1b tff1/ lackfit influence outroc=classif1;
+139        run;
+NOTE: PROC LOGISTIC data=WORK.PANCREAS_BIN
+
+NOTE: OUTROC dataset WORK.CLASSIF1 written with 48 points.
+NOTE: ODS plot written: ./ods_output/logistic_roccurve.svg
+NOTE: ODS plot written: ./ods_output/logistic_influenceplots.svg
+NOTE: ODS plot written: ./ods_output/logistic_influenceplots1.svg
+NOTE: ODS plot written: ./ods_output/logistic_dfbetasplot.svg
+NOTE: PROC LOGISTIC ODS Graphics generated.
+140
+141        data pancreas_cancer;
+142        set pancreas_bin;
+143        length cr_levels $6;
+144        if creatinine < 0.2 then cr_levels = "Low";
+145        else if creatinine > 2.75 and sex = "F" then cr_levels = "High";
+146        else if creatinine > 3.20 and sex = "M" then cr_levels = "High";
+147        else cr_levels = "Normal";
+148        run;
+NOTE: DATA WORK.PANCREAS_CANCER
+
+
+NOTE: There were 48 observations read from the data set WORK.PANCREAS_BIN.
+NOTE: The data set WORK.PANCREAS_CANCER has 48 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+149
+150
+151        /*Creatinine Levels*/
+152        proc sgplot data=pancreas_cancer;
+153        vbar cr_levels;
+154        title "Creatinine Levels";
+155        run;
+NOTE: PROC SGPLOT data=WORK.PANCREAS_CANCER
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot8.svg
+156
+157

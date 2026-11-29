@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-11-29T10:17:30.562207Z",
+  "_captured_run_id": "r_683b508359fd4161be341d0b6dcf3566",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Algorithm converged.",
+    "NOTE: OUTPUT dataset 'WORK.OUT' created with 48 observations.",
+    "NOTE: The data set WORK.PANCREAS_CANCER has 48 observations and 11 variables.",
+    "NOTE: OUTROC dataset WORK.CLASSIF1 written with 48 points."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
